@@ -5,20 +5,20 @@ public class Lidar3D : MonoBehaviour
 {
     [Header("Horizontal")]
     [Range(1, 360)]
-    public int horizontalResolution = 31;
+    public int horizontalResolution = 30;
 
     [Range(1, 360)]
-    public float horizontalFOV = 120f;
+    public float horizontalFOV = 90f;
 
     [Header("Vertical")]
     [Range(1, 90)]
-    public int verticalResolution = 7;
+    public int verticalResolution = 30;
 
     [Range(1, 180)]
-    public float verticalFOV = 35f;
+    public float verticalFOV = 90f;
 
     [Header("Detection")]
-    public float maxDistance = 30f;
+    public float maxDistance = 10f;
     public LayerMask obstacleMask = ~0;
 
     [Header("Gizmos")]
@@ -79,12 +79,14 @@ public class Lidar3D : MonoBehaviour
                     Quaternion.AngleAxis(-pitch, transform.right) *
                     transform.forward;
 
+                int mask = obstacleMask & ~(1 << LayerMask.NameToLayer("Robot"));
+
                 bool hit = Physics.Raycast(
                     transform.position,
                     direction,
                     out RaycastHit hitInfo,
                     maxDistance,
-                    obstacleMask,
+                    mask,
                     QueryTriggerInteraction.Ignore
                 );
 

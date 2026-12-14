@@ -30,10 +30,10 @@ public class Robot : MonoBehaviour
     public GameObject wheelPrefab;
     public WheelProperties[] wheels;
     public float wheelSize = 0.53f;        // radius of the wheel
-    public float maxTorque = 450f;         // maximum engine torque
-    public float wheelGrip = 12f;          // how strongly it resists sideways slip
-    public float maxGrip = 12f;          // how strongly it resists sideways slip
-    public float frictionCoWheel = 0.022f; // rolling friction
+    public float maxTorque = 45f;         // maximum engine torque
+    public float wheelGrip = 3f;          // how strongly it resists sideways slip
+    public float maxGrip = 1f;          // how strongly it resists sideways slip
+    public float frictionCoWheel = 0.1f; // rolling friction
 
     [Header("Suspension")]
     public float suspensionForce = 90f;       // spring constant
@@ -41,7 +41,7 @@ public class Robot : MonoBehaviour
     public float suspensionForceClamp = 200f; // cap on total suspension force
 
     [Header("Robot Mass")]
-    public float massInKg = 100f; // (not strictly used, but you might incorporate it)
+    public float massInKg = 45f; // (not strictly used, but you might incorporate it)
 
     // These are updated each frame
     [HideInInspector] public Vector2 input = Vector2.zero;  // horizontal=steering, vertical=gas/brake
@@ -56,12 +56,16 @@ public class Robot : MonoBehaviour
     public float turnSpeed = 1.5f;
     public float minTurnSpeed = 0.25f;
 
+    private int groundMask;
 
     public Vector3 Velocity => rb.linearVelocity;
     public Vector3 AngularVelocity => rb.angularVelocity;
 
     void Start()
     {
+         groundMask =
+        LayerMask.GetMask("Mine", "Obstacle");
+
         // Grab or add a Rigidbody
         rb = GetComponent<Rigidbody>();
         if (!rb) rb = gameObject.AddComponent<Rigidbody>();
@@ -93,6 +97,7 @@ public class Robot : MonoBehaviour
             }
         }
     }
+
 
     void Update()
     {
@@ -148,7 +153,8 @@ public class Robot : MonoBehaviour
                     transform.TransformPoint(wheel.localPosition),
                     -transform.up,
                     out tmpHit,
-                    wheelSize * 2f))
+                    wheelSize * 2f,
+                    groundMask))
                 {
                     Quaternion aim = Quaternion.LookRotation(
                         rb.GetPointVelocity(tmpHit.point),
@@ -218,7 +224,8 @@ public class Robot : MonoBehaviour
                 wheel.wheelWorldPosition,
                 -transform.up,
                 out hit,
-                wheelSize * 2f))
+                wheelSize * 2f,
+                groundMask))
             {
                 float rayLen = wheelSize * 2f;
                 float compression = rayLen - hit.distance;

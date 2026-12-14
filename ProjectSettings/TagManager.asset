@@ -3,7 +3,12 @@
 --- !u!78 &1
 TagManager:
   serializedVersion: 3
-  tags: []
+  tags:
+  - Wheel
+  - Machinery
+  - Workers
+  - Rocks
+  - Mine
   layers:
   - Default
   - TransparentFX
@@ -12,7 +17,7 @@ TagManager:
   - Water
   - UI
   - Mine
-  - 
+  - Robot
   - 
   - 
   - 
