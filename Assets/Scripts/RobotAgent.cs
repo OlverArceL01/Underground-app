@@ -25,8 +25,8 @@ public class RobotAgent : Agent
 
     private int targetSteps = 0;
 
-    private Vector3 currentPositionXZ;
-    private Vector3 previousPositionXZ;
+    private Vector3 currentPosition;
+    private Vector3 previousPosition;
 
     private BoxCollider bodyCollider;
 
@@ -44,8 +44,6 @@ public class RobotAgent : Agent
 
     private RouteManager routeManager;
     private RouteData routeData;
-
-    [SerializeField] private float irreversibleFallAngle = 80f;
 
     public override void Initialize()
     {
@@ -103,16 +101,12 @@ public class RobotAgent : Agent
         robotController.Reset();
 
         targetSteps = 0;
-        currentPositionXZ = new Vector3(
-            transform.position.x, 0f, transform.position.z
-        );
-        previousPositionXZ = currentPositionXZ;
 
+        currentPosition = transform.position;
+        previousPosition = currentPosition;
 
-        previousDistance = GetDistanceXZ(
-            transform.position,
-            target.position
-        );
+        previousDistance = Vector3.Distance(transform.position, target.position); 
+
         maxSteps = 0;
     }
 
@@ -120,12 +114,11 @@ public class RobotAgent : Agent
     {
         // Target Direction
         Vector3 direction = target.position - transform.position;
-        direction.y = 0f;
         Vector3 localDirection = transform.InverseTransformDirection(direction.normalized);
         sensor.AddObservation(localDirection);
 
         // Target Distance
-        float distance = GetDistanceXZ(transform.position, target.position);
+        float distance = Vector3.Distance(transform.position, target.position);
         sensor.AddObservation(Mathf.Clamp01(distance / maxDistance));
         // Debug.Log($"distance: {distance}");
 
@@ -159,9 +152,8 @@ public class RobotAgent : Agent
         float throttle = actions.ContinuousActions[1];
         robotController.SetAgentInput(steering, throttle);
 
-        previousPositionXZ = currentPositionXZ;
-        Vector3 pos = transform.position;
-        currentPositionXZ = new Vector3(pos.x, 0f, pos.z);
+        previousPosition = currentPosition;
+        currentPosition = transform.position;
 
         if (CheckFall()) return;
         CalculateProgressReward();
@@ -171,10 +163,9 @@ public class RobotAgent : Agent
 
     private void CalculateProgressReward()
     {
-        float currentDistance = GetDistanceXZ(
-            transform.position,
-            target.position
-        );
+        float currentDistance = Vector3.Distance(
+            transform.position, 
+            target.position);
 
         float forwardVelocity = Vector3.Dot(
             robotController.Velocity,
@@ -186,14 +177,14 @@ public class RobotAgent : Agent
 
         float denseReward = 0f;
 
-        if (progress > 0.01f && forwardVelocity > 0f)
-            denseReward = progress * 10f;
-        else if (progress < -0.01f)
-            denseReward = progress * 10f;
+        if (progress > 0.001f && forwardVelocity > 0f)
+            denseReward = progress * 2f;
+        else if (progress < -0.001f)
+            denseReward = progress * 2f;
 
         AddReward(denseReward);
-        // if(denseReward != 0f)
-        //     Debug.Log($"[Dense Reward]: {denseReward}");
+        if(denseReward != 0f)
+            Debug.Log($"[Dense Reward]: {denseReward}");
         previousDistance = currentDistance;
 
         stats.Add(
@@ -205,7 +196,7 @@ public class RobotAgent : Agent
 
     private bool CheckTarget()
     {
-        float distance = GetDistanceXZ(
+        float distance = Vector3.Distance(
             transform.position,
             target.position
         );
@@ -223,8 +214,8 @@ public class RobotAgent : Agent
         }
 
         float positionVariation = Vector3.Distance(
-            currentPositionXZ,
-            previousPositionXZ
+            currentPosition,
+            previousPosition
         );
 
         if (positionVariation < 0.1f)
@@ -277,9 +268,9 @@ public class RobotAgent : Agent
         );
 
         bool irreversible =
-            upAngle >= irreversibleFallAngle ||
-            forwardVertical > 0.7f ||
-            rightVertical > 0.7f;
+            upAngle >= 80f ||
+            forwardVertical > 0.85f ||
+            rightVertical > 0.85f;
 
         if (irreversible)
         {
@@ -355,7 +346,7 @@ public class RobotAgent : Agent
             else if (impactSpeed > 1)
             {
                 routeData.RegisterLowCollision(stats, collisionTag);
-                AddReward(-0.001f);
+                AddReward(-0.1f);
                 // Debug.Log($"[Low Collision]: {-0.001f}");
                 return;
             }
@@ -371,14 +362,6 @@ public class RobotAgent : Agent
         actions[1] = movement.y;
     }
 
-    private float GetDistanceXZ(Vector3 a, Vector3 b)
-    {
-        a.y = 0f;
-        b.y = 0f;
-
-        return Vector3.Distance(a, b);
-    }
-
     private void Update()
     {
         if (target == null || targetMarker == null)
@@ -392,6 +375,8 @@ public class RobotAgent : Agent
         targetMarker = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         targetMarker.name = "TargetMarker";
 
+        targetMarker.layer = LayerMask.NameToLayer("TargetMarker");
+        
         targetMarker.transform.localScale = Vector3.one * 2f;
 
         Destroy(targetMarker.GetComponent<Collider>());

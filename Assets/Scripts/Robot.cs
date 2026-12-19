@@ -56,6 +56,10 @@ public class Robot : MonoBehaviour
     public float turnSpeed = 1.5f;
     public float minTurnSpeed = 0.25f;
 
+    [Header("Speed Limiter")]
+    public bool useSpeedLimit = true;
+    public float maxSpeed = 2.5f;
+
     private int groundMask;
 
     public Vector3 Velocity => rb.linearVelocity;
@@ -128,10 +132,25 @@ public class Robot : MonoBehaviour
             Transform wheelObj = wheel.wheelObject.transform;
             Transform wheelVisual = wheelObj.GetChild(0);
 
-            // Determine wheel side using local X position
             float sideTorque = wheel.localPosition.x < 0f
                 ? leftTorque
                 : rightTorque;
+
+            // Speed limiter
+            if (useSpeedLimit)
+            {
+                Vector3 localVelocity = transform.InverseTransformDirection(
+                    rb.linearVelocity
+                );
+
+                float forwardSpeed = localVelocity.z;
+
+                if (forwardSpeed >= maxSpeed && sideTorque > 0f)
+                    sideTorque = 0f;
+
+                if (forwardSpeed <= -maxSpeed && sideTorque < 0f)
+                    sideTorque = 0f;
+            }
 
             // Keep wheels facing forward
             if (wheel.wheelState == 1)

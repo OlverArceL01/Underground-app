@@ -52,6 +52,12 @@ public class Lidar3D : MonoBehaviour
         if (distances == null || distances.Length != RayCount)
             Initialize();
 
+        int mask = obstacleMask;
+        int robotLayer = LayerMask.NameToLayer("Robot");
+
+        if (robotLayer >= 0)
+            mask &= ~(1 << robotLayer);
+
         int index = 0;
 
         for (int v = 0; v < verticalResolution; v++)
@@ -79,8 +85,6 @@ public class Lidar3D : MonoBehaviour
                     Quaternion.AngleAxis(-pitch, transform.right) *
                     transform.forward;
 
-                int mask = obstacleMask & ~(1 << LayerMask.NameToLayer("Robot"));
-
                 bool hit = Physics.Raycast(
                     transform.position,
                     direction,
@@ -106,7 +110,6 @@ public class Lidar3D : MonoBehaviour
         return distances;
     }
 
-
     void OnDrawGizmos()
     {
         if (!showGizmos)
@@ -115,9 +118,8 @@ public class Lidar3D : MonoBehaviour
         if (distances == null || hits == null)
             return;
 
-        int expected = horizontalResolution * verticalResolution;
         int available = Mathf.Min(
-            expected,
+            RayCount,
             distances.Length,
             hits.Length
         );
@@ -158,13 +160,9 @@ public class Lidar3D : MonoBehaviour
                 {
                     Gizmos.color = hit ? Color.red : Color.green;
 
-                    float distance = hit
-                        ? distances[index] * maxDistance
-                        : maxDistance;
-
                     Gizmos.DrawRay(
                         transform.position,
-                        direction * distance
+                        direction * (distances[index] * maxDistance)
                     );
                 }
 
@@ -172,5 +170,4 @@ public class Lidar3D : MonoBehaviour
             }
         }
     }
-
 }
